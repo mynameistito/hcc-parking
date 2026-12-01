@@ -2,6 +2,8 @@
 
 A public dashboard for exploring Hamilton City Council parking infringement data. The app syncs HCC open data into a Cloudflare Worker-backed store, serves cached public dashboard APIs, and provides internal tools for backfill, refresh, and geocoding.
 
+The dashboard is available at [hcc-parking.mynameistito.com](https://hcc-parking.mynameistito.com) and [hcc-parking.honetito.com](https://hcc-parking.honetito.com).
+
 ## What It Shows
 
 - Live aggregate infringement counts and fine totals.
@@ -49,14 +51,14 @@ Dashboard delivery is separate from dataset ingestion: WebSockets deliver stored
 
 Production resources use Cloudflare's [Resource Tagging API](https://developers.cloudflare.com/resource-tagging/get-started/) with `project=hcc-parking-infringement`, `environment=production`, and a `component` tag:
 
-| Resource                                                  | Component       |
-| --------------------------------------------------------- | --------------- |
-| `hcc-parking-infringement` Worker                         | `dashboard`     |
-| `hcc-parking-infringement-seed` R2 bucket                 | `seed-storage`  |
-| `ParkingStore` Durable Object namespace                   | `parking-store` |
-| `SeedRefreshCoordinator` Durable Object namespace         | `seed-refresh`  |
-| `hcc-backfill` queue                                      | `backfill`      |
-| Both `hcc-parking-infringement` custom-domain DNS records | `dashboard-dns` |
+| Resource | Component |
+| --- | --- |
+| `hcc-parking-infringement` Worker | `dashboard` |
+| `hcc-parking-infringement-seed` R2 bucket | `seed-storage` |
+| `ParkingStore` Durable Object namespace | `parking-store` |
+| `SeedRefreshCoordinator` Durable Object namespace | `seed-refresh` |
+| `hcc-backfill` queue | `backfill` |
+| Original `hcc-parking-infringement` custom-domain DNS records | `dashboard-dns` |
 
 These tags were applied and read back through the API. They are managed separately from Wrangler's Worker script tags. When changing tags, GET the current tags, merge the desired keys, then PUT the full tag map to preserve unrelated metadata. Serialize this GET-through-PUT sequence per resource across all writers so concurrent updates cannot overwrite one another. Shared parent DNS zones are not project-specific resources.
 

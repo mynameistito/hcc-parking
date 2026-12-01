@@ -2,7 +2,7 @@
  * Apply an uploaded R2 seed to the deployed worker (one chunk per request).
  *
  * @example
- * bun run seed:apply -- --to=https://hcc-parking-infringement.mynameistito.workers.dev
+ * bun run seed:apply -- --to=https://hcc-parking.mynameistito.com
  */
 
 import { assertWorkerReachable, loadDevVars } from "@scripts/dev-env.ts";

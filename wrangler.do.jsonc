@@ -7,11 +7,11 @@
   "workers_dev": true,
   "routes": [
     {
-      "pattern": "hcc-parking-infringement.mynameistito.com",
+      "pattern": "hcc-parking.mynameistito.com",
       "custom_domain": true,
     },
     {
-      "pattern": "hcc-parking-infringement.honetito.com",
+      "pattern": "hcc-parking.honetito.com",
       "custom_domain": true,
     },
   ],

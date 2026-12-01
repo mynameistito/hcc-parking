@@ -2,7 +2,7 @@
  * Pull the full local ParkingStore and POST JSON snapshot batches to a remote worker.
  *
  * @example
- * bun run push:json -- --from-port=8787 --to=https://hcc-parking-infringement.mynameistito.workers.dev
+ * bun run push:json -- --from-port=8787 --to=https://hcc-parking.mynameistito.com
  * bun run push:json -- --pause-ms=500 --save-out=data/parking-store-export.json
  */
 
