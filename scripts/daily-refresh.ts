@@ -21,7 +21,7 @@ import {
 import { readArgValue, readFlag, scriptArgv } from "@scripts/lib/cli/args.ts";
 import { z } from "zod";
 
-const DEFAULT_LIVE_URL = "https://hcc-parking-infringement.mynameistito.com";
+const DEFAULT_LIVE_URL = "https://hcc-parking.mynameistito.com";
 const DEFAULT_TIMEOUT_MINUTES = 30;
 const POLL_INTERVAL_MS = 5000;
 

@@ -1,8 +1,9 @@
 /**
  * Apply an uploaded R2 seed to the deployed worker (one chunk per request).
+ * The target needs the ParkingStore binding and durable_object read mode.
  *
  * @example
- * bun run seed:apply -- --to=https://hcc-parking-infringement.mynameistito.workers.dev
+ * bun run seed:apply -- --to=https://your-do-worker.workers.dev
  */
 
 import { assertWorkerReachable, loadDevVars } from "@scripts/dev-env.ts";

@@ -1,8 +1,8 @@
 /**
- * Import a ParkingStore JSON snapshot into a worker (usually production).
+ * Import a ParkingStore JSON snapshot into a worker with the ParkingStore binding and durable_object read mode.
  *
  * @example
- * bun run import:json -- --to=https://hcc-parking-infringement.mynameistito.workers.dev
+ * bun run import:json -- --to=https://your-do-worker.workers.dev
  * bun run import:json -- --file=data/parking-store-export.json --pause-ms=500
  * bun run import:json -- --start-after=101576
  */

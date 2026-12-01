@@ -1,8 +1,9 @@
 /**
  * Pull the full local ParkingStore and POST JSON snapshot batches to a remote worker.
+ * The target needs the ParkingStore binding and durable_object read mode.
  *
  * @example
- * bun run push:json -- --from-port=8787 --to=https://hcc-parking-infringement.mynameistito.workers.dev
+ * bun run push:json -- --from-port=8787 --to=https://your-do-worker.workers.dev
  * bun run push:json -- --pause-ms=500 --save-out=data/parking-store-export.json
  */
 
