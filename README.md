@@ -49,7 +49,7 @@ Dashboard delivery is separate from dataset ingestion: WebSockets deliver stored
 
 ## Cloudflare resource tags
 
-Production resources use Cloudflare's [Resource Tagging API](https://developers.cloudflare.com/resource-tagging/get-started/) with `project=hcc-parking-infringement`, `environment=production`, and a `component` tag:
+The resources in this table have the `project=hcc-parking-infringement` and `environment=production` tags, along with the listed `component` tag. These are [Cloudflare resource tags](https://developers.cloudflare.com/resource-tagging/get-started/).
 
 | Resource | Component |
 | --- | --- |
