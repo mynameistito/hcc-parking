@@ -58,7 +58,9 @@ Production resources use Cloudflare's [Resource Tagging API](https://developers.
 | `ParkingStore` Durable Object namespace | `parking-store` |
 | `SeedRefreshCoordinator` Durable Object namespace | `seed-refresh` |
 | `hcc-backfill` queue | `backfill` |
-| Original `hcc-parking-infringement` custom-domain DNS records | `dashboard-dns` |
+| `hcc-parking-infringement.mynameistito.com` and `hcc-parking-infringement.honetito.com` DNS records | `dashboard-dns` |
+
+The shorter `hcc-parking.mynameistito.com` and `hcc-parking.honetito.com` records currently have no resource tags. Both original hostnames continue to serve the dashboard as aliases.
 
 These tags were applied and read back through the API. They are managed separately from Wrangler's Worker script tags. When changing tags, GET the current tags, merge the desired keys, then PUT the full tag map to preserve unrelated metadata. Serialize this GET-through-PUT sequence per resource across all writers so concurrent updates cannot overwrite one another. Shared parent DNS zones are not project-specific resources.
 
