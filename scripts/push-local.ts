@@ -1,11 +1,12 @@
 /**
  * Push locally backfilled ParkingStore data to a remote worker.
+ * The target needs the ParkingStore binding and durable_object read mode.
  * Uses export/import APIs — no Cloudflare Queue writes.
  *
  * @example
  * bun run push:local
- * bun run push:local -- --from=http://localhost:5173 --to=https://your-worker.workers.dev
- * bun run push:local -- --from-port=8787 --to=https://hcc-parking.mynameistito.com
+ * bun run push:local -- --from=http://localhost:5173 --to=https://your-do-worker.workers.dev
+ * bun run push:local -- --from-port=8787 --to=https://your-do-worker.workers.dev
  * bun run push:local -- --start-after=12345678
  * bun run push:local -- --fresh
  */

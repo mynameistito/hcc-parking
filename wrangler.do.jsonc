@@ -14,6 +14,15 @@
       "pattern": "hcc-parking.honetito.com",
       "custom_domain": true,
     },
+    // Keep existing bookmarks and API clients working.
+    {
+      "pattern": "hcc-parking-infringement.mynameistito.com",
+      "custom_domain": true,
+    },
+    {
+      "pattern": "hcc-parking-infringement.honetito.com",
+      "custom_domain": true,
+    },
   ],
   "compatibility_flags": ["nodejs_compat"],
   "durable_objects": {
