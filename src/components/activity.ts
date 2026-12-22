@@ -1,8 +1,6 @@
-import { Effect, Fiber, Schema } from "effect";
-import { BrowserHost, Html } from "effect/ui/html";
-import { useEffect, useRef } from "react";
+import { Schema } from "effect";
+import { Html } from "effect/ui/html";
 
-import type { DailyStatPoint } from "@/contracts/public-api";
 import { formatAucklandDateKey } from "@/lib/auckland-time";
 
 const ranges = [7, 30, 90, 365] as const;
@@ -11,7 +9,7 @@ const range = Schema.Literals(ranges);
 
 const metric = Schema.Literals(["Tickets", "Fines"]);
 
-const props = Schema.Struct({
+export const activityProps = Schema.Struct({
   points: Schema.Array(
     Schema.Struct({
       count: Schema.Number,
@@ -27,11 +25,11 @@ const format = (value: number, money: boolean) =>
 
 const shortDate = (date: string) => formatAucklandDateKey(date, "d MMM");
 
-const Activity = Html.component({
+export const Activity = Html.component({
   message: Schema.Union([range, metric]),
   model: Schema.Struct({ days: range, metric }),
   name: "ParkingActivity",
-  props,
+  props: activityProps,
 }).make({
   init: () => ({ days: 30, metric: "Tickets" }),
   update: ({ model }, msg) =>
@@ -148,49 +146,3 @@ const Activity = Html.component({
     );
   },
 });
-
-const mountActivity = Effect.fn("mountActivity")(function* mountActivity(
-  element: HTMLDivElement,
-  latest: { current: typeof props.Type },
-  send: { current: ((value: typeof props.Type) => void) | null }
-) {
-  const root = yield* BrowserHost.mountEffect(
-    Activity,
-    latest.current,
-    element
-  );
-
-  send.current = root.setProps;
-  root.setProps(latest.current);
-  yield* Effect.never;
-});
-
-/**
- * Keep chart selections while the live feed replaces its data.
- * @returns The Effect UI mount point.
- */
-export const ActivityChart = ({ points }: { points: DailyStatPoint[] }) => {
-  const target = useRef<HTMLDivElement>(null);
-  const latest = useRef({ points });
-  const send = useRef<((value: typeof props.Type) => void) | null>(null);
-  useEffect(() => {
-    latest.current = { points };
-    send.current?.({ points });
-  }, [points]);
-  useEffect(() => {
-    const element = target.current;
-
-    const fiber = Effect.runFork(
-      element === null
-        ? Effect.void
-        : Effect.scoped(mountActivity(element, latest, send))
-    );
-
-    return () => {
-      send.current = null;
-      Effect.runFork(Fiber.interrupt(fiber));
-    };
-  }, []);
-
-  return <div ref={target} />;
-};

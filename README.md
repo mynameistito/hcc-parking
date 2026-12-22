@@ -23,7 +23,7 @@ Public data remains subject to the original publisher's terms. Verify the HCC op
 ## Stack
 
 - Cloudflare Workers, Durable Objects, Queues, cron triggers, and static assets.
-- React, Vite, TanStack Query, and MapLibre.
+- Effect UI, Effect and Vite. See the [public API guide](https://hcc-parking.mynameistito.com/docs) and [machine-readable index](https://hcc-parking.mynameistito.com/llms.txt).
 - Hono for the Worker API.
 - Bun, TypeScript, Vitest, and Ultracite.
 
@@ -34,7 +34,7 @@ HCC Open Data API
     -> Worker sync, backfill, and refresh jobs
     -> ParkingStore Durable Object SQLite storage
     -> public dashboard APIs and WebSocket snapshots
-    -> React dashboard
+    -> Effect UI dashboard
 ```
 
 The default production deployment reads prebuilt seed snapshots from R2; the Durable Object store is an alternative read mode. R2 object reads use the Workers Cache API with a default 60-second TTL, including binding reads. Successful writes attempt to invalidate the local cached object; a failed invalidation can leave the old entry until its TTL expires. Cache entries in other data centres expire by TTL, so publication is eventually visible across regions. Set `PARKING_SEED_CACHE_SECONDS=0` to bypass object caching. Cache failures fall back to R2. Public responses also advertise a 60-second browser cache, so freshness can lag object publication further. Admin and sync routes are protected by API keys or cron secrets.

@@ -25,9 +25,10 @@ const getErrorMessage = (
 };
 
 const fetchRecentPage = async (
-  url: string
+  url: string,
+  signal?: AbortSignal
 ): Promise<InfringementListResponse> => {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal });
 
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
@@ -49,7 +50,7 @@ const fetchRecentPage = async (
  * @returns The resulting `Promise<InfringementListResponse>` value.
  */
 export const fetchRecentInfringements = async (
-  params: { limit?: number; page?: number } = {}
+  params: { limit?: number; page?: number; signal?: AbortSignal } = {}
 ): Promise<InfringementListResponse> => {
   const search = new URLSearchParams();
   search.set("page", String(params.page ?? 1));
@@ -63,5 +64,8 @@ export const fetchRecentInfringements = async (
     )
   );
 
-  return await fetchRecentPage(`/api/v1/infringements/recent?${search}`);
+  return await fetchRecentPage(
+    `/api/v1/infringements/recent?${search}`,
+    params.signal
+  );
 };

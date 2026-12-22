@@ -44,14 +44,6 @@ const topItemSchema = z.object({
 
 export type { TopItem } from "@/contracts/store-shapes.ts";
 
-const topStatsResponseSchema = z.object({
-  groupBy: z.enum(["street", "offence"]),
-  items: z.array(topItemSchema),
-});
-
-/** Ranked street or offence counts grouped by the requested dimension. */
-export type TopStatsResponse = z.infer<typeof topStatsResponseSchema>;
-
 /** Ranked location (street or suburb). */
 const locationRankItemSchema = z.object({
   count: z.number(),
@@ -164,15 +156,6 @@ const chartBreakdownsSchema = z.object({
 
 /** Ranked category counts used by dashboard charts. */
 export type ChartBreakdowns = z.infer<typeof chartBreakdownsSchema>;
-
-export const EMPTY_CHART_BREAKDOWNS: ChartBreakdowns = {
-  offenceCategories: [],
-  offences: [],
-  suburbs: [],
-  towed: [],
-  vehicleMakes: [],
-  vehicleTypes: [],
-};
 
 /** WebSocket full-dashboard push payload. */
 export const fullDashboardMessageSchema = z.object({
