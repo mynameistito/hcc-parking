@@ -287,24 +287,3 @@ export const buildTrendWindowChart = (
     ),
   };
 };
-
-/**
- * Sums a filled trend window for the selected metric.
- * @param dailyTrend - Available daily totals.
- * @param windowDays - The number of days to include.
- * @param metric - The count or amount metric to sum.
- * @returns The count or amount in dollars.
- */
-export const sumTrendWindow = (
-  dailyTrend: DailyStatPoint[],
-  windowDays: number,
-  metric: TrendMetric
-): number => {
-  const daily = sliceDays(dailyTrend, windowDays);
-
-  if (metric === "count") {
-    return daily.reduce((sum, point) => sum + point.count, 0);
-  }
-
-  return daily.reduce((sum, point) => sum + point.totalCents, 0) / 100;
-};

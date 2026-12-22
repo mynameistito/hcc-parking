@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react";
-
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -50,44 +48,3 @@ export const TableRowsSkeleton = ({
     ))}
   </tbody>
 );
-
-/**
- * Reserve chart space while its data or code loads.
- * @returns The rendered interface for the supplied data.
- */
-export const ChartAreaSkeleton = ({
-  rows = 5,
-  variant = "bars",
-}: {
-  rows?: number;
-  variant?: "bars" | "donut";
-}) => {
-  if (variant === "donut") {
-    return (
-      <section
-        className="flex h-40 items-center justify-center"
-        aria-busy="true"
-        aria-label="Loading chart"
-      >
-        <Skeleton className="size-36" circular />
-      </section>
-    );
-  }
-
-  const chartStyle: CSSProperties & { "--chart-height": string } = {
-    "--chart-height": `${rows * 28 + 8}px`,
-  };
-
-  return (
-    <section
-      className="chart-height flex flex-col justify-center gap-2.5 px-1"
-      style={chartStyle}
-      aria-busy="true"
-      aria-label="Loading chart"
-    >
-      {Array.from({ length: rows }, (_, index) => (
-        <Skeleton key={index} className="h-3.5 w-full" />
-      ))}
-    </section>
-  );
-};

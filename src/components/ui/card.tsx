@@ -66,30 +66,6 @@ const CardHeader = ({
   />
 );
 
-const CardTitle = ({
-  className,
-  icon = false,
-  ...props
-}: ComponentProps<"div"> & { icon?: boolean }) => (
-  <div
-    data-slot="card-title"
-    className={cn(
-      "font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm",
-      className,
-      icon && "flex items-center gap-2"
-    )}
-    {...props}
-  />
-);
-
-const CardDescription = ({ className, ...props }: ComponentProps<"div">) => (
-  <div
-    data-slot="card-description"
-    className={cn("text-muted-foreground text-sm", className)}
-    {...props}
-  />
-);
-
 const CardContent = ({
   className,
   flush = false,
@@ -110,4 +86,4 @@ const CardContent = ({
   />
 );
 
-export { Card, CardHeader, CardTitle, CardDescription, CardContent };
+export { Card, CardHeader, CardContent };

@@ -1,22 +1,9 @@
-import { formatDistanceToNow } from "date-fns";
-import {
-  Activity,
-  AlertCircle,
-  Clock3,
-  Database,
-  Moon,
-  Sun,
-} from "lucide-react";
-import { useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
+import { useState, useEffect } from "react";
 
-import { DailyTrendPanel } from "@/components/daily-trend-panel";
-import { DistributionCharts } from "@/components/distribution-charts";
+import { ActivityChart } from "@/components/activity";
 import { LatestInstances } from "@/components/latest-instances";
-import { LiveTicker } from "@/components/live-ticker";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import type {
   ChartBreakdowns,
   DailyStatPoint,
@@ -25,7 +12,11 @@ import type {
   TopItem,
 } from "@/contracts/public-api";
 import { EMPTY_CHART_BREAKDOWNS } from "@/contracts/public-api";
-import { parseAucklandInstant } from "@/lib/auckland-time";
+import {
+  formatAucklandInstant,
+  formatAucklandDateKey,
+} from "@/lib/auckland-time";
+import { reportedActivity } from "@/lib/reported-activity";
 import type { PaceTrends } from "@/lib/trend-window";
 
 /**
@@ -51,57 +42,6 @@ interface DashboardProps {
   error?: string | null;
 }
 
-const LastUpdated = ({
-  lastSyncedAt,
-  dataStatus,
-}: {
-  lastSyncedAt: string | null;
-  dataStatus?: DashboardDataStatus;
-}) => {
-  const [, tick] = useState(0);
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      tick((n) => n + 1);
-    }, 30_000);
-
-    return () => {
-      window.clearInterval(id);
-    };
-  }, []);
-
-  if (dataStatus === "loading") {
-    return (
-      <Skeleton className="h-5 w-44" aria-label="Loading last updated time" />
-    );
-  }
-
-  if (lastSyncedAt === null || lastSyncedAt.length === 0) {
-    return (
-      <p className="text-muted-foreground text-sm">Waiting for first sync...</p>
-    );
-  }
-
-  let syncedAt: Date;
-
-  try {
-    syncedAt = parseAucklandInstant(lastSyncedAt);
-  } catch {
-    return (
-      <p className="text-muted-foreground text-sm">Waiting for first sync...</p>
-    );
-  }
-
-  const ago = formatDistanceToNow(syncedAt, { addSuffix: true });
-
-  return (
-    <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
-      <Clock3 className="text-muted-foreground size-4" aria-hidden="true" />
-      Last updated <span className="text-primary font-medium">{ago}</span>
-    </p>
-  );
-};
-
 type ThemeMode = "dark" | "light";
 
 const getInitialTheme = (): ThemeMode => {
@@ -109,9 +49,7 @@ const getInitialTheme = (): ThemeMode => {
     return "dark";
   }
 
-  return window.localStorage.getItem("hcc-theme") === "light"
-    ? "light"
-    : "dark";
+  return window.localStorage.getItem("hcc-theme") === "dark" ? "dark" : "light";
 };
 
 const ThemeToggle = () => {
@@ -119,11 +57,11 @@ const ThemeToggle = () => {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle("light", theme === "light");
+    root.classList.toggle("light", theme !== "dark");
     window.localStorage.setItem("hcc-theme", theme);
   }, [theme]);
 
-  const isLight = theme === "light";
+  const isLight = theme !== "dark";
 
   return (
     <Button
@@ -145,161 +83,210 @@ const ThemeToggle = () => {
   );
 };
 
-const LiveStatusBadge = ({
-  connectionStatus = "connecting",
-}: {
-  connectionStatus?: DashboardConnectionStatus;
-}) => {
-  if (connectionStatus === "live") {
-    return (
-      <Badge variant="success">
-        <Activity className="size-3" aria-hidden="true" />
-        Live
-      </Badge>
-    );
-  }
+const datePattern = "d MMM yyyy";
 
-  if (connectionStatus === "cached") {
-    return (
-      <Badge variant="status">
-        <Database className="size-3" aria-hidden="true" />
-        Cached
-      </Badge>
-    );
-  }
+const number = (v: number) => v.toLocaleString("en-NZ");
+
+const categories = [
+  ["Streets", "streets"],
+  ["Suburbs", "suburbs"],
+  ["Offences", "offences"],
+  ["Categories", "offenceCategories"],
+  ["Vehicle makes", "vehicleMakes"],
+  ["Vehicle types", "vehicleTypes"],
+  ["Towing", "towed"],
+] as const;
+
+const Rankings = ({
+  items,
+  period,
+}: {
+  items: ChartBreakdowns & { streets: TopItem[] };
+  period: string;
+}) => {
+  const [choice, setChoice] =
+    useState<(typeof categories)[number][1]>("streets");
+
+  const [expanded, setExpanded] = useState(false);
+  const list = items[choice].toSorted((a, b) => b.count - a.count);
+  const max = list[0]?.count ?? 0;
 
   return (
-    <Badge variant="status">
-      <Database className="size-3" aria-hidden="true" />
-      Connecting
-    </Badge>
+    <section id="rankings">
+      <div data-slot="heading">
+        <h2>Rankings</h2>
+        <select
+          aria-label="Rank tickets by"
+          value={choice}
+          onChange={(event) => {
+            const next = categories.find(
+              ([, key]) => key === event.target.value
+            );
+
+            if (next) {
+              setChoice(next[1]);
+              setExpanded(false);
+            }
+          }}
+        >
+          {categories.map(([name, key]) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p data-slot="caption">{period}</p>
+      <ol>
+        {list
+          .slice(0, expanded ? list.length : 6)
+          .map(({ label, count }, i) => (
+            <li key={label}>
+              <span data-slot="ordinal">{String(i + 1).padStart(2, "0")}</span>
+              <div>
+                <div data-slot="rank-name">
+                  {label}
+                  <b>{number(count)}</b>
+                </div>
+                <meter
+                  data-slot="track"
+                  aria-label={label}
+                  min={0}
+                  max={Math.max(1, max)}
+                  value={count}
+                />
+              </div>
+            </li>
+          ))}
+      </ol>
+      {list.length === 0 ? <p>No records available.</p> : null}
+      {list.length > 6 ? (
+        <button
+          data-slot="expand"
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => {
+            setExpanded(!expanded);
+          }}
+        >
+          {expanded ? "Show fewer" : `View all ${list.length}`}
+        </button>
+      ) : null}
+    </section>
   );
 };
 
 /**
- * Display live infringement totals, trends, distributions, and recent activity.
- * @returns The rendered interface for the supplied data.
+ * @returns The latest published Hamilton parking snapshot.
  */
 export const Dashboard = ({
   live,
   dailyTrend,
-  paceTrends,
   chartBreakdowns = EMPTY_CHART_BREAKDOWNS,
   streets,
   recentInfringements,
   recentInfringementsTotal,
-  connectionStatus = "connecting",
-  dataStatus = "loading",
+  connectionStatus,
+  dataStatus,
   error,
 }: DashboardProps) => {
-  const [recentOpen, setRecentOpen] = useState(false);
+  const loading = dataStatus === "loading";
+
+  const end =
+    live.lastRecordAt === null
+      ? null
+      : formatAucklandInstant(live.lastRecordAt, "yyyy-MM-dd");
+
+  const { points, week, month } = reportedActivity(dailyTrend, end);
+  const start = dailyTrend[0]?.date;
+
+  const period =
+    start !== undefined && end !== null
+      ? `${formatAucklandDateKey(start, datePattern)} – ${formatAucklandDateKey(end, datePattern)}`
+      : "Available records";
+
+  const stats = [
+    ["Tickets issued", number(live.allTimeTotal), "All time"],
+    [
+      "Fines issued",
+      `$${number(Math.round(live.allTimeAmountCents / 100))}`,
+      "All time · NZD",
+    ],
+    ["Last 30 days", number(month), "Tickets"],
+    ["Last 7 days", number(week), "Tickets"],
+  ];
 
   return (
-    <div className="bg-background text-foreground min-h-screen">
+    <div data-slot="report">
       <a href="#dashboard" className="skip-link">
         Skip to dashboard
       </a>
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 md:px-8 lg:py-10">
-        <header className="border-border mb-6 border-b pb-6">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0">
-              <p className="text-muted-foreground mb-2 text-xs font-semibold uppercase">
-                Hamilton City Council Open Data
-              </p>
-              <h1 className="text-primary text-3xl font-medium tracking-tighter sm:text-4xl">
-                Hamilton parking infringements
-              </h1>
-              <p className="text-muted-foreground mt-3 max-w-3xl text-sm leading-6 sm:text-base">
-                Infringement totals, street rankings, vehicle trends, and ticket
-                activity for Hamilton, New Zealand.
-              </p>
-            </div>
-
-            <div className="flex flex-col items-start gap-3 lg:items-end">
-              <div className="flex flex-wrap items-center gap-2">
-                <LiveStatusBadge connectionStatus={connectionStatus} />
-                {dataStatus === "updating" ? (
-                  <Badge variant="status">Updating...</Badge>
-                ) : null}
-                <ThemeToggle />
-              </div>
-              <LastUpdated
-                lastSyncedAt={live.lastSyncedAt}
-                dataStatus={dataStatus}
-              />
-            </div>
+      <header>
+        <a href="#dashboard" data-slot="identity">
+          <span>P</span>Hamilton parking
+        </a>
+        <nav>
+          <a href="#activity">Activity</a>
+          <a href="#rankings">Rankings</a>
+          <a href="#tickets">Recent tickets</a>
+        </nav>
+        <ThemeToggle />
+      </header>
+      <main id="dashboard">
+        <div data-slot="mast">
+          <div>
+            <p data-slot="eyebrow">Hamilton, New Zealand</p>
+            <h1>Parking infringements</h1>
           </div>
-        </header>
-
-        {error !== null && error !== undefined && error.length > 0 ? (
-          <Alert variant="destructiveNotice" className="mb-6">
-            <AlertCircle className="size-4" aria-hidden="true" />
-            <AlertTitle>Dashboard update failed</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          <div data-slot="stamp" aria-live="polite">
+            <strong>
+              {end === null
+                ? "Waiting for records"
+                : `Records through ${formatAucklandDateKey(end, datePattern)}`}
+            </strong>
+            <p>
+              {connectionStatus === "cached" ? "Saved copy · " : ""}
+              {live.lastSyncedAt === null
+                ? "Connecting…"
+                : `Synced ${formatAucklandInstant(live.lastSyncedAt, "d MMM yyyy, h:mm a")} NZ time`}
+            </p>
+          </div>
+        </div>
+        {error !== undefined && error !== null && error.length > 0 ? (
+          <p role="alert">{error}</p>
         ) : null}
-
-        <main id="dashboard" className="grid min-w-0 gap-6">
-          <LiveTicker
-            stats={live}
-            dailyTrend={dailyTrend}
-            paceTrends={paceTrends}
-            isLoading={dataStatus === "loading"}
-          />
-          <DailyTrendPanel
-            dailyTrend={dailyTrend}
-            isLoading={dataStatus === "loading"}
-          />
-          <DistributionCharts
-            breakdowns={chartBreakdowns}
-            streets={streets}
-            isLoading={dataStatus === "loading"}
-          />
-          <details
-            className="border-border bg-card rounded-lg border p-5 sm:p-6"
-            onToggle={(event) => {
-              setRecentOpen(event.currentTarget.open);
-            }}
-          >
-            <summary className="focus-visible:outline-ring cursor-pointer font-medium focus-visible:outline-2">
-              Recent parking tickets
-            </summary>
-            <div className="mt-6">
-              {recentOpen ? (
-                <LatestInstances
-                  recentInfringements={recentInfringements}
-                  total={recentInfringementsTotal}
-                  isLoading={dataStatus === "loading"}
-                />
-              ) : null}
+        <dl data-slot="totals">
+          {stats.map(([label, value, hint]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{loading ? "—" : value}</dd>
+              <dd>{hint}</dd>
             </div>
-          </details>
-        </main>
-
-        <footer className="border-border text-muted-foreground mt-8 border-t pt-5 text-xs">
-          <p>
-            Parking infringement data from{" "}
-            <a
-              className="hover:text-foreground underline underline-offset-2"
-              href="https://data-waikatolass.opendata.arcgis.com/datasets/hcc::infringement/about"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              HCC infringement dataset
-            </a>
-            , licensed under{" "}
-            <a
-              className="hover:text-foreground underline underline-offset-2"
-              href="https://creativecommons.org/licenses/by/4.0/"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              CC BY 4.0
-            </a>
-            .
-          </p>
-        </footer>
-      </div>
+          ))}
+        </dl>
+        <div data-slot="analysis" id="activity">
+          {loading ? (
+            <output>Loading activity…</output>
+          ) : (
+            <ActivityChart points={points} />
+          )}
+          <Rankings items={{ ...chartBreakdowns, streets }} period={period} />
+        </div>
+        <section id="tickets">
+          <h2>Recent tickets</h2>
+          <LatestInstances
+            recentInfringements={recentInfringements}
+            total={recentInfringementsTotal}
+            isLoading={loading}
+          />
+        </section>
+      </main>
+      <footer>
+        <a href="https://data-waikatolass.opendata.arcgis.com/datasets/hcc::infringement/about">
+          Hamilton City Council Open Data ↗
+        </a>
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+      </footer>
     </div>
   );
 };
