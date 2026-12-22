@@ -2,6 +2,7 @@ import { AwsClient } from "aws4fetch";
 
 const DEFAULT_SEED_BUCKET = "hcc-parking-infringement-seed";
 const SEED_OBJECT_CACHE = "parking-seed-objects";
+const SEED_EXPIRY_HEADER = "X-Seed-Expires-At";
 
 /** Text-object operations required by the seed storage adapter. */
 interface SeedBucket {
@@ -132,6 +133,14 @@ const readCachedObjectTextUnsafe = async (
     return null;
   }
 
+  // Zone cache rules can retain objects beyond max-age. Treat legacy entries
+  // without a Worker-written expiry as misses too.
+  const expiresAt = Number(response.headers.get(SEED_EXPIRY_HEADER));
+
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+    return null;
+  }
+
   return await response.text();
 };
 
@@ -159,6 +168,7 @@ const writeCachedObjectTextUnsafe = async (
       headers: {
         "Cache-Control": `public, max-age=${maxAge}`,
         "Content-Type": "application/json; charset=utf-8",
+        [SEED_EXPIRY_HEADER]: String(Date.now() + maxAge * 1000),
       },
     })
   );

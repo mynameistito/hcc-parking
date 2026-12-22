@@ -46,7 +46,23 @@ const fixture = () => {
 };
 
 describe("seed R2 binding cache", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("expires entries even when an edge rule retains them past max-age", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { env, objects } = fixture();
+    await readSeedObjectText(env, "manifest.json");
+    objects.set("manifest.json", "fresh");
+    vi.setSystemTime(Date.now() + 59_999);
+    await expect(readSeedObjectText(env, "manifest.json")).resolves.toBe("old");
+    vi.setSystemTime(Date.now() + 1);
+    await expect(readSeedObjectText(env, "manifest.json")).resolves.toBe(
+      "fresh"
+    );
+  });
 
   it("continues reading and writing when the Cache API is unavailable", async () => {
     const { env } = fixture();
